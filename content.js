@@ -20,7 +20,7 @@ const COURSE = [
         id: 'start', title: 'UML i draw.io',
         blocks: [
           p('UML (Unified Modeling Language) to standardowy zestaw kształtów do opisywania systemów. Każdy kształt i każdy rodzaj linii ma jedno ustalone znaczenie, więc dwie osoby czytają ten sam diagram tak samo.'),
-          p('UML ma kilkanaście rodzajów diagramów. Zaczynamy od dwóch najczęściej używanych: <b>diagramu przypadków użycia</b> (kto korzysta z systemu i po co) i <b>diagramu klas</b> (jakie informacje system przechowuje i jak są powiązane). Ostatni moduł dotyczy <b>BPMN</b>, notacji do opisywania procesów: kto co robi, w jakiej kolejności i na co czeka.'),
+          p('UML ma kilkanaście rodzajów diagramów. Zaczynamy od dwóch najczęściej używanych: <b>diagramu przypadków użycia</b> (kto korzysta z systemu i po co) i <b>diagramu klas</b> (jakie informacje system przechowuje i jak są powiązane). Potem <b>diagram czynności</b>: kolejne kroki działania, decyzje i równoległość. Ostatni moduł dotyczy <b>BPMN</b>, notacji do opisywania procesów: kto co robi, w jakiej kolejności i na co czeka.'),
           h('Rysujemy w draw.io'),
           p('Otwórz <a href="https://app.diagrams.net" target="_blank" rel="noopener">app.diagrams.net</a>. Logowanie nie jest potrzebne. Plik zapisujesz przez <b>Plik → Zapisz jako</b> (format .drawio), obraz przez <b>Plik → Eksportuj jako → PNG</b>.'),
           list([
@@ -375,6 +375,337 @@ RowerZwykly --|> Rower
 RowerElektryczny --|> Rower
 Klient "1" -- "*" Wypozyczenie
 Wypozyczenie "*" -- "1" Rower` }),
+        ],
+      },
+    ],
+  },
+  {
+    title: 'Diagram czynności', kind: 'activity',
+    lessons: [
+      {
+        id: 'ac-intro', title: 'Co pokazuje ten diagram',
+        blocks: [
+          p('Diagram czynności (activity diagram) pokazuje przebieg działania: jakie kroki są wykonywane, w jakiej kolejności, gdzie przebieg się rozgałęzia i które kroki biegną równolegle. Jest częścią UML, tak jak diagram przypadków użycia i diagram klas.'),
+          fig(`initial i "" 0
+action a "Wyszukaj książkę w katalogu" 1
+action b "Wypożycz książkę" 2
+final f "" 3
+i -> a
+a -> b
+b -> f`, 'Najprostszy diagram czynności: początek, dwie akcje, koniec.'),
+          h('Zastosowania'),
+          list([
+            '<b>Scenariusz przypadku użycia</b>: przypadek <i>Wypożycz książkę</i> z diagramu przypadków użycia rozpisany na kroki, z wariantami (książka niedostępna, brak konta).',
+            '<b>Przepływ użytkownika</b> (user flow) w interfejsie: kolejne ekrany i decyzje użytkownika, ścieżki błędów, powroty.',
+            '<b>Algorytm</b>: kroki operacji w systemie, pętle i warunki.',
+            '<b>Proces w organizacji</b>: kto wykonuje który krok (partycje). Dla procesów z kilkoma niezależnymi uczestnikami i wymianą wiadomości lepiej nadaje się BPMN (ostatni moduł).',
+          ]),
+          h('Token'),
+          p('Działanie diagramu opisuje się przez <b>token</b>: znacznik, który startuje w węźle początkowym i przesuwa się po strzałkach. Akcja wykonuje się, gdy dotrze do niej token. Rozwidlenie dzieli token na kilka, złączenie czeka na wszystkie, węzeł końcowy usuwa wszystkie tokeny. To pojęcie wyjaśnia większość reguł z kolejnych lekcji.'),
+          h('Narzędzia'),
+          list([
+            '<b>draw.io</b>: kształty w grupie <i>UML</i>. Wyszukiwanie: <i>initial</i>, <i>final</i>, <i>activity</i>, <i>decision</i>, <i>fork</i>.',
+            'Akcja: prostokąt z mocno zaokrąglonymi rogami (Format → Zaokrąglony). Przepływ: zwykła strzałka z pełnym grotem, czyli domyślna linia draw.io.',
+          ]),
+        ],
+      },
+      {
+        id: 'ac-shapes', title: 'Początek, akcja, przepływ, koniec',
+        blocks: [
+          shape({ name: 'Węzeł początkowy', src: 'initial i "" 0',
+            means: 'Miejsce, w którym zaczyna się działanie. Małe pełne koło.',
+            rules: ['Zwykle jeden na diagram. Nic do niego nie wchodzi.', 'Bez podpisu.'],
+            drawio: '<i>initial state</i> albo koło wypełnione na czarno.' }),
+          shape({ name: 'Akcja', src: 'action a "Wypożycz książkę" 0',
+            means: 'Pojedynczy krok działania, wykonywany przez człowieka albo system.',
+            rules: ['Nazwa: czasownik z dopełnieniem, np. <i>Sprawdź dostępność</i>, <i>Wyślij potwierdzenie</i>.', 'Jedno wejście i jedno wyjście. Rozgałęzienia i złączenia: osobne węzły (następna lekcja).'],
+            drawio: '<i>activity</i> albo prostokąt z zaokrąglonymi rogami.' }),
+          shape({ name: 'Przepływ sterowania', src: `action a "Wyszukaj książkę" 0
+action b "Wypożycz książkę" 1
+a -> b`,
+            means: 'Strzałka z pełnym grotem. Akcja docelowa zaczyna się, gdy skończy się akcja źródłowa.',
+            rules: ['Kierunek czytania: od lewej do prawej albo z góry na dół, jednolicie na całym diagramie.', 'Podpis na strzałce tylko jako warunek w nawiasach kwadratowych (przy decyzjach).'],
+            drawio: 'domyślna strzałka.' }),
+          shape({ name: 'Węzeł końcowy działania', src: 'final f "" 0',
+            means: 'Koniec całego działania. Koło w okręgu. Usuwa wszystkie tokeny, także z równoległych gałęzi, które jeszcze trwają.',
+            rules: ['Może być kilka węzłów końcowych, np. osobny dla sukcesu i dla rezygnacji.', 'Nic z niego nie wychodzi.'],
+            drawio: '<i>final state</i>.' }),
+          shape({ name: 'Węzeł końcowy przepływu', src: 'flowfinal f "" 0',
+            means: 'Koniec jednej gałęzi. Okrąg z krzyżykiem. Pozostałe gałęzie trwają dalej.',
+            rules: ['Używany w gałęziach równoległych, np. wysłanie powiadomienia, po którym ta gałąź nie ma dalszych kroków.'],
+            drawio: 'okrąg z krzyżykiem; wyszukiwanie <i>flow final</i>.' }),
+          h('Węzeł końcowy a węzeł końcowy przepływu'),
+          table(['', 'Węzeł końcowy działania', 'Węzeł końcowy przepływu'], [
+            ['Symbol', 'koło w okręgu', 'okrąg z krzyżykiem'],
+            ['Co kończy', 'całe działanie', 'jedną gałąź'],
+            ['Inne gałęzie', 'przerwane', 'trwają dalej'],
+          ]),
+        ],
+      },
+      {
+        id: 'ac-flow', title: 'Decyzje, pętle, równoległość',
+        blocks: [
+          shape({ name: 'Decyzja i scalenie', src: `initial i "" 0
+action a "Sprawdź dostępność" 1
+decision d "" 2
+action b "Wypożycz książkę" 3.4
+action c "Zarezerwuj książkę" 3.4 1
+decision m "" 4.6
+final f "" 5.6
+i -> a
+a -> d
+d -> b : [dostępna]
+d -> c : [niedostępna]
+b -> m
+c -> m
+m -> f`,
+            means: '<b>Decyzja</b>: pusty romb z jednym wejściem i kilkoma wyjściami. Token idzie <b>dokładnie jednym</b> wyjściem. <b>Scalenie</b>: ten sam romb z kilkoma wejściami i jednym wyjściem.',
+            rules: ['Każde wyjście decyzji ma <b>warunek</b> (guard) w nawiasach kwadratowych: <i>[dostępna]</i>, <i>[niedostępna]</i>.', 'Warunki wykluczają się i pokrywają wszystkie przypadki. Ostatnie wyjście może mieć warunek <i>[else]</i>.', 'Romb sam niczego nie sprawdza: sprawdzenie to akcja przed nim.', 'Pytanie przy rombie jest dopuszczalne, ale warunki na strzałkach są obowiązkowe.'],
+            drawio: '<i>decision</i> albo romb bez znaku.' }),
+          shape({ name: 'Pętla', src: `initial i "" 0
+decision m "" 1
+action a "Wpisz hasło" 2
+action b "Sprawdź hasło" 3
+decision d "" 4
+final f "" 5
+i -> m
+m -> a
+a -> b
+b -> d
+d -> f : [poprawne]
+d -> m : [błędne]`,
+            means: 'Diagram czynności nie ma osobnego symbolu pętli. Pętlę tworzy decyzja, której jedno wyjście wraca do wcześniejszego kroku.',
+            rules: ['Powrót wchodzi do <b>scalenia</b> przed akcją, nie bezpośrednio do akcji. Dwie strzałki wchodzące do akcji oznaczają czekanie na obie (wyjaśnienie w lekcji o błędach).', 'Warunek wyjścia z pętli na jednej strzałce, warunek powtórzenia na drugiej.'],
+            drawio: 'romby jak wyżej; strzałkę powrotną można zagiąć (Format → Styl połączenia: ortogonalny).' }),
+          shape({ name: 'Rozwidlenie i złączenie', src: `action a "Przyjmij zwrot" 0 0.5
+fork p "" 1 0.5
+action b "Sprawdź stan książki" 2
+action c "Zaktualizuj konto" 2 1
+fork q "" 3 0.5
+action d "Odłóż na półkę" 4 0.5
+a -> p
+p -> b
+p -> c
+b -> q
+c -> q
+q -> d`,
+            means: '<b>Rozwidlenie</b> (fork): gruba kreska z jednym wejściem i kilkoma wyjściami. Token dzieli się, wszystkie gałęzie biegną <b>równolegle</b>. <b>Złączenie</b> (join): gruba kreska z kilkoma wejściami. Czeka, aż dotrą tokeny ze <b>wszystkich</b> gałęzi.',
+            rules: ['Strzałki bez warunków.', 'Kolejność akcji w równoległych gałęziach jest nieokreślona: mogą biec jednocześnie albo w dowolnym porządku.', 'Gałęzie z rozwidlenia łączy się złączeniem, nie scaleniem.'],
+            drawio: '<i>fork</i> albo <i>join</i>; ewentualnie wąski prostokąt wypełniony na czarno.' }),
+          h('Decyzja a rozwidlenie'),
+          table(['', 'Decyzja / scalenie', 'Rozwidlenie / złączenie'], [
+            ['Symbol', 'pusty romb', 'gruba kreska'],
+            ['Ile gałęzi dostaje token', 'dokładnie jedna', 'wszystkie'],
+            ['Warunki na strzałkach', 'tak, w nawiasach kwadratowych', 'nie'],
+            ['Przy łączeniu', 'przepuszcza każdy token', 'czeka na wszystkie'],
+            ['Odpowiednik w BPMN', 'bramka XOR', 'bramka AND'],
+          ]),
+        ],
+      },
+      {
+        id: 'ac-more', title: 'Partycje, obiekty, sygnały',
+        blocks: [
+          shape({ name: 'Partycje (tory)', src: `lane "Czytelnik"
+initial i "" 0
+action a "Zamów książkę" 1
+action e "Odbierz książkę" 4
+final f "" 5
+lane "System"
+action b "Sprawdź dostępność" 2
+lane "Bibliotekarz"
+action c "Przygotuj książkę" 3
+i -> a
+a -> b
+b -> c
+c -> e
+e -> f`,
+            means: 'Pasy dzielące diagram według tego, <b>kto</b> wykonuje akcję: osoba, rola, dział, system.',
+            rules: ['Akcja leży w partycji tego, kto ją wykonuje.', 'Przepływ swobodnie przechodzi między partycjami.', 'Partycje mogą być poziome albo pionowe. Nazwa na początku pasa.'],
+            drawio: 'wyszukiwanie <i>swimlane</i> albo <i>pool</i>; kolejne pasy dokleja się do pierwszego.' }),
+          shape({ name: 'Węzeł obiektu i przepływ obiektu', src: `action a "Wypełnij formularz" 0
+object o "Zgłoszenie [wysłane]" 1
+action b "Rozpatrz zgłoszenie" 2
+a -> o
+o -> b`,
+            means: 'Zwykły prostokąt (bez zaokrągleń): dane albo rzecz przekazywana między akcjami. Strzałki do i od niego to <b>przepływ obiektu</b>.',
+            rules: ['Nazwa: rzeczownik, najlepiej nazwa klasy z diagramu klas.', 'Stan obiektu w nawiasach kwadratowych pod nazwą albo za nią: <i>[wysłane]</i>, <i>[zatwierdzone]</i>.'],
+            drawio: 'prostokąt; podpis jak wyżej.' }),
+          shape({ name: 'Wysłanie i odebranie sygnału', src: `action a "Złóż zamówienie" 0
+signal s "Wyślij zamówienie" 1
+accept w "Płatność potwierdzona" 2
+action b "Wyślij towar" 3
+a -> s
+s -> w
+w -> b`,
+            means: '<b>Wysłanie sygnału</b>: prostokąt zakończony grotem. Działanie wysyła wiadomość na zewnątrz i idzie dalej. <b>Odebranie zdarzenia</b>: prostokąt z wcięciem. Działanie czeka, aż wiadomość przyjdzie.',
+            rules: ['Odebranie bez strzałki wchodzącej działa przez cały czas trwania działania i startuje przepływ przy każdym nadejściu wiadomości.', 'Odpowiedniki w BPMN: zdarzenia komunikatu (wysłanie i odbiór).'],
+            drawio: 'wyszukiwanie <i>send signal</i>, <i>accept event</i>; ewentualnie pięciokąt z grupy <i>Basic</i>.' }),
+          shape({ name: 'Zdarzenie czasowe', src: `wait t "codziennie o 8:00" 0
+action a "Wyślij przypomnienia o zwrocie" 1
+flowfinal f "" 2
+t -> a
+a -> f`,
+            means: 'Klepsydra: działanie czeka do określonego momentu albo przez określony czas. Bez strzałki wchodzącej uruchamia przepływ cyklicznie.',
+            rules: ['Podpis: moment albo okres, np. <i>po 14 dniach</i>, <i>codziennie o 8:00</i>.'],
+            drawio: 'wyszukiwanie <i>time</i> albo <i>hourglass</i>; ewentualnie dwa trójkąty.' }),
+        ],
+      },
+      {
+        id: 'ac-mistakes', title: 'Typowe błędy',
+        blocks: [
+          pair('Dwie strzałki wchodzące do akcji',
+            `initial i "" 0
+action a "Wpisz hasło" 1
+action b "Sprawdź hasło" 2
+decision d "" 3
+final f "" 4
+i -> a
+a -> b
+b -> d
+d -> f : [poprawne]
+d -> a : [błędne]`,
+            `initial i "" 0
+decision m "" 1
+action a "Wpisz hasło" 2
+action b "Sprawdź hasło" 3
+decision d "" 4
+final f "" 5
+i -> m
+m -> a
+a -> b
+b -> d
+d -> f : [poprawne]
+d -> m : [błędne]`,
+            'Akcja z kilkoma strzałkami wchodzącymi czeka na tokeny ze wszystkich, jak złączenie. Po lewej <i>Wpisz hasło</i> czeka na token z początku i z powrotu, więc nigdy się nie wykona. Powroty i alternatywne ścieżki wchodzą do scalenia.'),
+          pair('Złączenie po decyzji',
+            `action a "Sprawdź dostępność" 0 0.5
+decision d "" 1 0.5
+action b "Wypożycz" 2.4
+action c "Zarezerwuj" 2.4 1
+fork j "" 3.6 0.5
+final f "" 4.6 0.5
+a -> d
+d -> b : [dostępna]
+d -> c : [niedostępna]
+b -> j
+c -> j
+j -> f`,
+            `action a "Sprawdź dostępność" 0 0.5
+decision d "" 1 0.5
+action b "Wypożycz" 2.4
+action c "Zarezerwuj" 2.4 1
+decision m "" 3.6 0.5
+final f "" 4.6 0.5
+a -> d
+d -> b : [dostępna]
+d -> c : [niedostępna]
+b -> m
+c -> m
+m -> f`,
+            'Decyzja wysyła token tylko jedną gałęzią, a złączenie czeka na wszystkie: działanie się zatrzymuje. Gałęzie z decyzji łączy scalenie (romb), gałęzie z rozwidlenia łączy złączenie (kreska).'),
+          pair('Decyzja bez warunków',
+            `action a "Sprawdź dostępność" 0
+decision d "" 1
+action b "Wypożycz książkę" 2.4
+action c "Zarezerwuj książkę" 2.4 1
+a -> d
+d -> b
+d -> c`,
+            `action a "Sprawdź dostępność" 0
+decision d "" 1
+action b "Wypożycz książkę" 2.4
+action c "Zarezerwuj książkę" 2.4 1
+a -> d
+d -> b : [dostępna]
+d -> c : [else]`,
+            'Bez warunków nie wiadomo, kiedy działanie idzie którą gałęzią. Warunek w nawiasach kwadratowych przy każdym wyjściu; <i>[else]</i> dla przypadku pozostałego.'),
+          pair('Akcja nazwana rzeczownikiem',
+            `initial i "" 0
+action a "Płatność" 1
+action b "Bilet" 2
+final f "" 3
+i -> a
+a -> b
+b -> f`,
+            `initial i "" 0
+action a "Zapłać za bilet" 1
+action b "Wyślij bilet" 2
+final f "" 3
+i -> a
+a -> b
+b -> f`,
+            'Akcja to czynność. Nazwa rzeczownikowa nie mówi, co się dzieje (<i>Bilet</i>: wydrukuj? wyślij? anuluj?). Rzeczowniki to nazwy obiektów.'),
+          h('Inne błędy'),
+          list([
+            'Rozwidlenie zamiast decyzji przy wyborze wariantu: po rozwidleniu wykonują się wszystkie gałęzie.',
+            'Brak węzła początkowego albo strzałka wychodząca z węzła końcowego.',
+            'Mieszanie kierunków czytania: część diagramu od lewej do prawej, część z góry na dół.',
+            'Jedna akcja obejmująca kilka kroków z decyzją w środku, np. <i>Sprawdź hasło i zaloguj albo pokaż błąd</i>.',
+          ]),
+        ],
+      },
+      {
+        id: 'ac-cheatsheet', title: 'Zestawienie symboli',
+        blocks: [
+          h('Węzły'),
+          lines([
+            ['initial i "" 0', 'activity', 'Węzeł początkowy', 'początek działania', '<i>initial state</i>'],
+            ['action a "" 0', 'activity', 'Akcja', 'jeden krok', '<i>activity</i>, zaokrąglony prostokąt'],
+            ['decision d "" 0', 'activity', 'Decyzja / scalenie', 'jedna gałąź według warunku; łączenie gałęzi alternatywnych', '<i>decision</i>, pusty romb'],
+            ['fork p "" 0', 'activity', 'Rozwidlenie / złączenie', 'wszystkie gałęzie równolegle; czekanie na wszystkie', '<i>fork</i>, <i>join</i>'],
+            ['object o "Obiekt" 0', 'activity', 'Węzeł obiektu', 'dane przekazywane między akcjami', 'prostokąt'],
+            ['signal s "" 0', 'activity', 'Wysłanie sygnału', 'wysyła wiadomość i idzie dalej', '<i>send signal</i>'],
+            ['accept s "" 0', 'activity', 'Odebranie zdarzenia', 'czeka na wiadomość', '<i>accept event</i>'],
+            ['wait t "" 0', 'activity', 'Zdarzenie czasowe', 'czeka do momentu albo przez okres', 'klepsydra'],
+            ['final f "" 0', 'activity', 'Węzeł końcowy działania', 'kończy całe działanie', '<i>final state</i>'],
+            ['flowfinal f "" 0', 'activity', 'Węzeł końcowy przepływu', 'kończy jedną gałąź', 'okrąg z krzyżykiem'],
+          ]),
+          h('Reguły poprawności'),
+          list([
+            'Jeden węzeł początkowy, co najmniej jeden węzeł końcowy.',
+            'Akcja ma jedno wejście i jedno wyjście. Alternatywy łączy scalenie, gałęzie równoległe łączy złączenie.',
+            'Każde wyjście decyzji ma warunek w nawiasach kwadratowych; warunki się wykluczają.',
+            'Nazwy akcji: czasownik z dopełnieniem. Nazwy obiektów: rzeczownik.',
+            'Jeden kierunek czytania na całym diagramie.',
+          ]),
+        ],
+      },
+      {
+        id: 'ac-practice', title: 'Ćwiczenie',
+        blocks: [
+          task({ title: 'Ćwiczenie: wypożyczenie roweru w aplikacji', html: 'System rowerów miejskich z ćwiczenia do diagramu klas. Klient skanuje w aplikacji kod QR na rowerze. System sprawdza saldo konta. Saldo za niskie: klient doładowuje konto, a system sprawdza saldo ponownie. Saldo wystarczające: system jednocześnie odblokowuje zamek i rozpoczyna naliczanie opłaty. Gdy oba kroki się zakończą, klient jedzie i odstawia rower do stojaka. System kończy naliczanie i wysyła klientowi podsumowanie przejazdu.',
+            check: ['Partycje Klient i System', 'Ponowne sprawdzenie salda przez scalenie przed akcją, nie przez drugą strzałkę do akcji', 'Decyzja z warunkami w nawiasach kwadratowych', 'Odblokowanie i naliczanie między rozwidleniem a złączeniem', 'Wysłanie podsumowania jako wysłanie sygnału, na końcu węzeł końcowy działania'],
+            src: `lane "Klient"
+initial i "" 0 1
+action a "Zeskanuj kod QR" 1 1
+decision m "" 2 1
+action t "Doładuj konto" 4
+action r "Jedź i odstaw rower" 8 1
+lane "System"
+action s "Sprawdź saldo" 3 0.5
+decision d "" 4 0.5
+fork p "" 5 0.5
+action o "Odblokuj zamek" 6
+action n "Rozpocznij naliczanie" 6 1
+fork j "" 7 0.5
+action k "Zakończ naliczanie" 9 0.5
+signal w "Wyślij podsumowanie" 10 0.5
+final f "" 10 1.5
+i -> a
+a -> m
+m -> s
+s -> d
+d -> t : [za niskie]
+t -> m
+d -> p : [wystarczające]
+p -> o
+p -> n
+o -> j
+n -> j
+j -> r
+r -> k
+k -> w
+w -> f` }),
         ],
       },
     ],
