@@ -8,11 +8,13 @@
 //   a -> b : label   sequence flow      a ~> b : label   message flow      a ..> b   data association
 //
 // kinds: start end event boundary nboundary task sub xor and or evgw data store
+// UML activity kinds (same layout rules): initial final flowfinal action decision fork object signal accept wait
 const BPMN = (() => {
   const ID = String.raw`[\p{L}\p{N}_]+`;
   const MARKERS = { start: ['message', 'timer', 'signal'], end: ['message', 'signal', 'error', 'terminate'], event: ['message', 'send', 'timer', 'signal'],
     boundary: ['timer', 'message', 'error'], nboundary: ['timer', 'message'],
-    task: ['user', 'service', 'send', 'receive', 'manual'], sub: [], xor: [], and: [], or: [], evgw: [], data: [], store: [] };
+    task: ['user', 'service', 'send', 'receive', 'manual'], sub: [], xor: [], and: [], or: [], evgw: [], data: [], store: [],
+    initial: [], final: [], flowfinal: [], action: [], decision: [], fork: [], object: [], signal: [], accept: [], wait: [] };
   const LOOPS = ['loop', 'par', 'seq'], HOSTED = ['boundary', 'nboundary'];
   const EL = new RegExp(String.raw`^(${Object.keys(MARKERS).join('|')})(?::(\w+))?(?:\+(\w+))?\s+(${ID})(?:\s+"([^"]*)")?\s+(?:@(${ID})|([\d.]+)(?:\s+([\d.]+))?)$`, 'u');
   const POOL = new RegExp(String.raw`^pool\s+(${ID})(?:\s+"([^"]*)")?$`, 'u');
@@ -29,7 +31,7 @@ const BPMN = (() => {
       let m;
       if (!line || line[0] === "'") return;
       if ((m = line.match(POOL))) { const p = { id: m[1], label: m[2] ?? m[1], lanes: [], isPool: true }; pools.push(p); byId[p.id] = p; return; }
-      if ((m = line.match(LANE))) { if (!pools.length) errors.push({ line: no, msg: 'tor poza basenem' }); pool().lanes.push({ label: m[1], els: [] }); return; }
+      if ((m = line.match(LANE))) { pool().lanes.push({ label: m[1], els: [] }); return; }
       if ((m = line.match(EL))) {
         const [, kind, marker, loop, id, label, host, col, row] = m;
         if (marker && !MARKERS[kind].includes(marker)) errors.push({ line: no, msg: `${kind} nie ma odmiany ${marker}` });
@@ -62,8 +64,9 @@ const BPMN = (() => {
 
   // ---------- drawing (browser; in node text width is estimated) ----------
   const INK = '#1d2330', COLW = 120, ROWH = 100, STRIP = 30, GAP = 34, BLACKBOX = 56;
-  const SIZE = { task: [49, 32], sub: [49, 32], start: [17, 17], end: [17, 17], event: [17, 17], boundary: [15, 15], nboundary: [15, 15], xor: [24, 24], and: [24, 24], or: [24, 24], evgw: [24, 24], data: [15, 19], store: [21, 17] };
-  const GATE = ['xor', 'and', 'or', 'evgw'];
+  const SIZE = { task: [49, 32], sub: [49, 32], start: [17, 17], end: [17, 17], event: [17, 17], boundary: [15, 15], nboundary: [15, 15], xor: [24, 24], and: [24, 24], or: [24, 24], evgw: [24, 24], data: [15, 19], store: [21, 17],
+    initial: [9, 9], final: [11, 11], flowfinal: [11, 11], action: [52, 26], decision: [16, 16], fork: [3, 20], object: [46, 18], signal: [52, 22], accept: [52, 22], wait: [10, 13] };
+  const GATE = ['xor', 'and', 'or', 'evgw', 'decision'], DOTS = ['initial', 'final', 'flowfinal', 'wait'];
   const f = n => n.toFixed(1);
   const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const width = s => typeof tw === 'function' ? tw(s) : s.length * 7; // tw comes from uml.js in the browser
@@ -110,29 +113,37 @@ const BPMN = (() => {
       if (p.black) y += BLACKBOX;
       else p.lanes.forEach(l => { l.top = y; y += (Math.max(0, ...l.els.map(e => e.row)) + 1) * ROWH; });
       p.bottom = y;
-      if (!p.label) return;
-      const h = p.bottom - p.top;
+      if (!p.label && !p.lanes.some(l => l.label)) return;
+      const h = p.bottom - p.top, px = p.label ? STRIP : 0;
       out.push(`<rect x="2" y="${f(p.top)}" width="${f(W - 2)}" height="${f(h)}" fill="#fff" stroke="${INK}" stroke-width="1.3"/>`);
       if (p.black) { out.push(label(p.label, W / 2, p.top + h / 2, W, 'mid', 'font-weight="bold"')); return; }
-      out.push(`<line x1="${STRIP + 2}" y1="${f(p.top)}" x2="${STRIP + 2}" y2="${f(p.bottom)}" stroke="${INK}" stroke-width="1.3"/>`);
-      out.push(`<g transform="translate(${f(STRIP / 2 + 2)},${f(p.top + h / 2)}) rotate(-90)">${label(p.label, 0, 0, h - 10, 'mid', 'font-weight="bold"')}</g>`);
+      if (p.label) {
+        out.push(`<line x1="${STRIP + 2}" y1="${f(p.top)}" x2="${STRIP + 2}" y2="${f(p.bottom)}" stroke="${INK}" stroke-width="1.3"/>`);
+        out.push(`<g transform="translate(${f(STRIP / 2 + 2)},${f(p.top + h / 2)}) rotate(-90)">${label(p.label, 0, 0, h - 10, 'mid', 'font-weight="bold"')}</g>`);
+      }
       p.lanes.forEach((l, li) => {
         const lh = (l.els.length ? Math.max(...l.els.map(e => e.row)) + 1 : 1) * ROWH;
-        if (li) out.push(`<line x1="${STRIP + 2}" y1="${f(l.top)}" x2="${f(W)}" y2="${f(l.top)}" stroke="${INK}" stroke-width="1.1"/>`);
+        if (li) out.push(`<line x1="${px + 2}" y1="${f(l.top)}" x2="${f(W)}" y2="${f(l.top)}" stroke="${INK}" stroke-width="1.1"/>`);
         if (!l.label) return;
-        out.push(`<line x1="${2 * STRIP + 2}" y1="${f(l.top)}" x2="${2 * STRIP + 2}" y2="${f(l.top + lh)}" stroke="${INK}" stroke-width="1.1"/>`);
-        out.push(`<g transform="translate(${f(STRIP * 1.5 + 2)},${f(l.top + lh / 2)}) rotate(-90)">${label(l.label, 0, 0, lh - 10)}</g>`);
+        out.push(`<line x1="${px + STRIP + 2}" y1="${f(l.top)}" x2="${px + STRIP + 2}" y2="${f(l.top + lh)}" stroke="${INK}" stroke-width="1.1"/>`);
+        out.push(`<g transform="translate(${f(px + STRIP / 2 + 2)},${f(l.top + lh / 2)}) rotate(-90)">${label(l.label, 0, 0, lh - 10)}</g>`);
       });
     });
     maxY = y;
 
     // positions
     placed.forEach(e => { e.cx = X0 + e.col * COLW + COLW / 2; e.cy = e.lane.top + e.row * ROWH + ROWH / 2; [e.hw, e.hh] = SIZE[e.kind]; });
+    placed.filter(e => e.kind === 'fork').forEach(e => {
+      const ins = m.flows.filter(fl => fl.b === e.id).map(fl => m.byId[fl.a]), outs = m.flows.filter(fl => fl.a === e.id).map(fl => m.byId[fl.b]);
+      e.hh = Math.max(20, ...(outs.length > 1 ? outs : ins).map(o => Math.abs(o.cy - e.cy) + 14));
+    });
     m.els.filter(e => e.host).forEach(e => { const h = m.byId[e.host]; e.cx = h.cx + h.hw - 14; e.cy = h.cy + h.hh; [e.hw, e.hh] = SIZE[e.kind]; });
     const side = (e, d) => ({ r: [e.cx + e.hw, e.cy], l: [e.cx - e.hw, e.cy], d: [e.cx, e.cy + e.hh], u: [e.cx, e.cy - e.hh] }[d]);
 
     const seq = (a, b) => {
       const dx = b.cx - a.cx, dy = b.cy - a.cy, v = dy > 0 ? 'd' : 'u', vb = dy > 0 ? 'u' : 'd';
+      if (a.kind === 'fork' && dx > 0 && Math.abs(dy) < a.hh) return [[a.cx + a.hw, b.cy], side(b, 'l')];
+      if (b.kind === 'fork' && dx > 0 && Math.abs(dy) < b.hh) return [side(a, 'r'), [b.cx - b.hw, a.cy]];
       if (Math.abs(dy) < 1) {
         if (dx > 0) return [side(a, 'r'), side(b, 'l')];
         const low = Math.max(a.cy + a.hh, b.cy + b.hh) + 24; // loop back underneath
@@ -175,7 +186,8 @@ const BPMN = (() => {
       if (!fl.label) return;
       if (fl.type === 'seq') {
         const p = pts.length > 2 ? pts[1] : pts[0], vertical = pts.length === 2 && Math.abs(pts[0][0] - pts[1][0]) < 1;
-        out.push(`<text x="${f(p[0] + 6)}" y="${f(vertical ? p[1] + 16 : p[1] - 6)}" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">${x(fl.label)}</text>`);
+        const up = vertical && pts[1][1] < pts[0][1]; // an upward label sits halfway, clear of the shape it leaves
+        out.push(`<text x="${f(p[0] + 6)}" y="${f(up ? (pts[0][1] + pts[1][1]) / 2 + 4 : vertical ? p[1] + 16 : p[1] - 6)}" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">${x(fl.label)}</text>`);
       } else {
         const p = pts[pts.length - 2], q = pts[pts.length - 1];
         out.push(`<text x="${f(q[0] + (off < 0 ? -6 : 6))}" y="${f((p[1] + q[1]) / 2 + 4)}"${off < 0 ? ' text-anchor="end"' : ''} font-size="12" font-style="italic" stroke="#fff" stroke-width="4" paint-order="stroke">${x(fl.label)}</text>`);
@@ -199,9 +211,23 @@ const BPMN = (() => {
         else if (e.under) out.push(label(e.label, cx, cy - hh - 6, 110, 'bottom', 'font-size="12"'));
         else out.push(label(e.label, cx, cy + hh, 110, 'top', 'font-size="12"'));
         maxY = Math.max(maxY, cy + hh + 12 + 15 * wrap(e.label, 110).length);
-      } else if (e.kind === 'task' || e.kind === 'sub') {
+      } else if (DOTS.includes(e.kind)) {
+        if (e.kind === 'initial') out.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="${hw}" fill="${INK}"/>`);
+        if (e.kind === 'final') out.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="${hw}" fill="#fff" stroke="${INK}" stroke-width="1.3"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${hw - 4}" fill="${INK}"/>`);
+        if (e.kind === 'flowfinal') { const d = hw * 0.707; out.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="${hw}" fill="#fff" stroke="${INK}" stroke-width="1.3"/><path d="M${f(cx - d)},${f(cy - d)} L${f(cx + d)},${f(cy + d)} M${f(cx + d)},${f(cy - d)} L${f(cx - d)},${f(cy + d)}" stroke="${INK}" stroke-width="1.3"/>`); }
+        if (e.kind === 'wait') out.push(`<path d="M${f(cx - hw)},${f(cy - hh)} H${f(cx + hw)} L${f(cx - hw)},${f(cy + hh)} H${f(cx + hw)} z" fill="#fff" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>`);
+        out.push(label(e.label, cx, cy + hh, 110, 'top', 'font-size="12"'));
+        maxY = Math.max(maxY, cy + hh + 12 + 15 * wrap(e.label, 110).length);
+      } else if (e.kind === 'fork') {
+        out.push(`<rect x="${f(cx - hw)}" y="${f(cy - hh)}" width="${2 * hw}" height="${f(2 * hh)}" fill="${INK}"/>`);
+      } else if (['object', 'signal', 'accept'].includes(e.kind)) {
+        const l = cx - hw, r = cx + hw, t = cy - hh, b = cy + hh;
+        const d = { object: `M${f(l)},${f(t)} H${f(r)} V${f(b)} H${f(l)} z`, signal: `M${f(l)},${f(t)} H${f(r - 12)} L${f(r)},${f(cy)} L${f(r - 12)},${f(b)} H${f(l)} z`, accept: `M${f(l)},${f(t)} H${f(r)} V${f(b)} H${f(l)} L${f(l + 12)},${f(cy)} z` }[e.kind];
+        out.push(`<path d="${d}" fill="#fff" stroke="${INK}" stroke-width="1.3"/>`);
+        out.push(label(e.label, cx + (e.kind === 'signal' ? -5 : e.kind === 'accept' ? 5 : 0), cy, 2 * hw - 16, 'mid', 'font-size="12"'));
+      } else if (e.kind === 'task' || e.kind === 'sub' || e.kind === 'action') {
         const l = cx - hw, t = cy - hh;
-        out.push(`<rect x="${f(l)}" y="${f(t)}" width="${2 * hw}" height="${2 * hh}" rx="9" fill="#fff" stroke="${INK}" stroke-width="1.3"/>`);
+        out.push(`<rect x="${f(l)}" y="${f(t)}" width="${2 * hw}" height="${2 * hh}" rx="${e.kind === 'action' ? 14 : 9}" fill="#fff" stroke="${INK}" stroke-width="1.3"/>`);
         out.push(label(e.label, cx, cy + (e.marker || e.kind === 'sub' ? 4 : 0), 2 * hw - 10, 'mid', 'font-size="12"'));
         if (e.kind === 'sub') out.push(`<rect x="${f(cx - 6)}" y="${f(cy + hh - 13)}" width="12" height="12" fill="#fff" stroke="${INK}" stroke-width="1.1"/><path d="M${f(cx)},${f(cy + hh - 10)} v6 M${f(cx - 3)},${f(cy + hh - 7)} h6" stroke="${INK}" stroke-width="1.2"/>`);
         const lx = cx + (e.kind === 'sub' ? -16 : 0), ly = cy + hh - 8;

@@ -137,7 +137,7 @@ const $ = id => document.getElementById(id);
 const html = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const ALL = COURSE.flatMap((m, mi) => m.lessons.map((l, li) => ({ ...l, kind: m.kind, module: m.title, mi, li })));
 const isDone = L => !!state.seen[L.id];
-const draw = (src, kind, dir) => { try { return kind === 'bpmn' ? BPMN.render(BPMN.parse(src)) : render(parse(src, kind), dir); } catch (e) { console.error(e); return '<p>Nie udało się narysować diagramu.</p>'; } };
+const draw = (src, kind, dir) => { try { return kind === 'bpmn' || kind === 'activity' ? BPMN.render(BPMN.parse(src)) : render(parse(src, kind), dir); } catch (e) { console.error(e); return '<p>Nie udało się narysować diagramu.</p>'; } };
 const paper = (src, kind, cls = '', dir) => `<div class="paper ${cls}">${draw(src, kind, dir)}</div>`;
 
 function block(b, L) {

@@ -32,10 +32,10 @@ for (const m of COURSE) for (const L of m.lessons) {
     const srcs = [b.src, b.bad, b.good, ...(b.rows || []).filter(Array.isArray).map(r => r[0])].filter(s => typeof s === 'string' && b.t !== 'table');
     for (const s of srcs) {
       const k = b.t === 'lines' ? b.rows.find(r => r[0] === s)[1] : b.kind || m.kind;
-      const res = k === 'bpmn' ? BPMN.parse(s) : parse(s, k);
+      const res = k === 'bpmn' || k === 'activity' ? BPMN.parse(s) : parse(s, k);
       assert.deepStrictEqual(res.errors, [], `${L.id}: diagram does not parse:\n${s}`);
       assert(res.els.length, `${L.id}: empty diagram`);
-      if (k === 'bpmn') { // the left side of a pair shows a broken diagram on purpose
+      if (k === 'bpmn' || k === 'activity') { // the left side of a pair shows a broken diagram on purpose
         if (s !== b.bad) assert.deepStrictEqual(BPMN.lint(res), [], `${L.id}: BPMN rule broken:\n${s}`);
         assert(BPMN.render(res).startsWith('<svg'), `${L.id}: does not render`);
       }
